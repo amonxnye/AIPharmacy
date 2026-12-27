@@ -292,6 +292,9 @@ export const expireOldInvitations = functions.pubsub
     }
   });
 
+// Monthly plan price in UGX.
+const PLAN_PRICE_UGX = 100000;
+
 /**
  * Cloud Function to handle ioTec payment webhooks reliably
  * Uses admin SDK to write subscription data to Firestore with proper authorization
@@ -321,7 +324,13 @@ export const handleIoTecPaymentWebhook = functions.https.onRequest(
         .update(JSON.stringify(payload))
         .digest("hex");
 
-      if (hash !== signature) {
+      // Constant-time comparison, so the check leaks nothing through timing.
+      const expected = Buffer.from(hash, "utf8");
+      const received = Buffer.from(signature, "utf8");
+      if (
+        expected.length !== received.length ||
+        !crypto.timingSafeEqual(expected, received)
+      ) {
         res.status(401).json({ error: "Signature mismatch" });
         return;
       }
@@ -344,6 +353,19 @@ export const handleIoTecPaymentWebhook = functions.https.onRequest(
       // Only process successful payments
       if (status !== "success") {
         res.status(200).json({ success: true });
+        return;
+      }
+
+      // Only the full plan price turns a plan on. This must match the amount
+      // set in src/app/api/payments/initiate-subscription/route.ts.
+      const paidAmount = Number(payload.amount);
+      const paidCurrency = payload.currency ?? "UGX";
+      if (paidAmount !== PLAN_PRICE_UGX || paidCurrency !== "UGX") {
+        console.error(
+          `Rejected payment ${transaction_id} for org ${orgId}: ` +
+          `${payload.amount} ${payload.currency}`
+        );
+        res.status(400).json({ error: "Unexpected amount" });
         return;
       }
 
