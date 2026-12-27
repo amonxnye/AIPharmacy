@@ -370,7 +370,7 @@ export default function LandingPage() {
                       key={feature}
                       className="flex items-start gap-3 text-sm text-gray-700"
                     >
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
+                      <Check className="h-5 w-4 shrink-0 text-teal-700" />
                       <span>{feature}</span>
                     </li>
                   ))}

@@ -59,7 +59,7 @@ export default function SubscriptionPage() {
       {/* Status Cards */}
       <div className="grid gap-6 md:grid-cols-2">
         {/* Subscription Status */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-8">
+        <div className="rounded-lg border border-gray-200 bg-white p-6">
           <p className="text-sm font-medium text-gray-600">Status</p>
           <h3 className={`mt-1 text-5xl font-bold ${isActive ? "text-gray-900" : "text-red-700"}`}>
             {isActive ? "Active" : "Inactive"}

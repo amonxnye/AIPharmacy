@@ -37,9 +37,9 @@ export default class ErrorBoundary extends React.Component<ErrorBoundaryProps, E
       if (this.props.fallback) return this.props.fallback;
 
       return (
-        <div className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-red-50 to-white">
+        <div className="flex min-h-screen items-center justify-center p-4 bg-gray-50">
           <div className="w-full max-w-md">
-            <div className="rounded-2xl border border-red-200 bg-white p-8 shadow-lg">
+            <div className="rounded-lg border border-gray-200 bg-white p-8">
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-50 mb-4">
                 <AlertTriangle className="h-8 w-8 text-red-500" />
               </div>
