@@ -279,7 +279,7 @@ export const expireOldInvitations = functions.pubsub
           expiredCount++;
         });
 
-        if (!batch.isEmpty) {
+        if (!expiredInvitesSnapshot.empty) {
           await batch.commit();
         }
       }
@@ -326,7 +326,14 @@ export const handleIoTecPaymentWebhook = functions.https.onRequest(
         return;
       }
 
-      const { transaction_id, status, organization_id: orgId } = payload;
+      const { transaction_id, status } = payload;
+      // Fall back to the merchant reference we set at payment start:
+      // "SUB-<orgId>-<timestamp>". Firestore auto IDs contain no "-".
+      const orgId: string | undefined =
+        payload.organization_id ||
+        (typeof payload.merchant_reference === "string"
+          ? payload.merchant_reference.split("-")[1]
+          : undefined);
 
       // Validate required fields
       if (!transaction_id || !status || !orgId) {
@@ -340,19 +347,31 @@ export const handleIoTecPaymentWebhook = functions.https.onRequest(
         return;
       }
 
-      // Calculate subscription dates: start now, end 30 days from now
-      const startDate = new Date();
-      const endDate = new Date();
-      endDate.setMonth(endDate.getMonth() + 1);
-      // Normalize to end-of-day
-      endDate.setHours(23, 59, 59, 999);
-
       const db = admin.firestore();
       const subscriptionRef = db
         .collection("organizations")
         .doc(orgId)
         .collection("subscription")
         .doc(orgId);
+
+      // A retried webhook for the same payment must not add another month.
+      const existing = await subscriptionRef.get();
+      if (existing.exists && existing.get("paymentReference") === transaction_id) {
+        res.status(200).json({ success: true, duplicate: true });
+        return;
+      }
+
+      // An early renewal extends from the current end date, so no paid days
+      // are lost. A new or lapsed plan starts now.
+      const now = new Date();
+      const currentEnd: Date | undefined = existing.exists
+        ? existing.get("endDate")?.toDate()
+        : undefined;
+      const startDate = currentEnd && currentEnd > now ? existing.get("startDate").toDate() : now;
+      const endDate = new Date(currentEnd && currentEnd > now ? currentEnd : now);
+      endDate.setMonth(endDate.getMonth() + 1);
+      // Normalize to end-of-day
+      endDate.setHours(23, 59, 59, 999);
 
       // Use admin SDK to write subscription with proper authorization
       // This bypasses security rules and ensures atomic write
