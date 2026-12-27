@@ -1,6 +1,6 @@
 # AIPharmacy: status report
 
-Date: 2026-12-27. Checked against the code on `main` (`850c183`), the PR #2 branch `claude/software-review-usecases-7dpe7r` (`0117b0a`, last commit 2026-10-31) and the PR #5 branch `claude/project-thread-5w49c0` (`5e74124`, draft, based on PR #2).
+Date: 2026-12-27. Checked against the code on `main` (`850c183`), the PR #2 branch `claude/software-review-usecases-7dpe7r` (`0117b0a`, last commit 2026-10-31) and the PR #5 branch `claude/project-thread-5w49c0` (`8c14024`, draft, based on PR #2).
 
 ## 1. Summary
 
@@ -49,7 +49,7 @@ Status key: **Done** = works end to end in code. **Partial** = works but has gap
 | Procurement | Partial | Purchase orders and goods receipts with numbers (PO-, GRN-). No supplier list as its own record. |
 | Dashboard | Partial | Sales today, product count, low stock, expiring soon, recent sales. PR #5 adds a 7-day trend and a setup checklist. No date range. |
 | Reports and export | Missing | No sales report, no CSV or PDF export. |
-| Subscription billing | Partial | Broken on `main` and PR #2. PR #5 fixes the callback, caller check and sale block; amount check and full-history idempotency still missing. |
+| Subscription billing | Partial | Broken on `main` and PR #2. PR #5 fixes the callback, caller check and sale block; PR #5 also checks the amount and compares signatures in constant time. Full-history idempotency still missing. |
 | Audit log | Missing | |
 | AI features (forecasts, drug interactions) | Missing | The name says AI; no AI code exists yet. |
 | Notifications (low stock, expiry, renewal) | Missing | Only invite emails exist. A daily job expires old invites. |
@@ -72,7 +72,7 @@ Scores: frequency (1–10) × severity (1–10).
 
 1. **Payments never activate a plan (9 × 10 = 90). Fixed in PR #5, not merged.** `src/app/api/payments/initiate-subscription/route.ts` tells ioTec to call `/api/webhooks/iotec-payment`. On PR #2 that route returns 410 Gone. On `main` that route writes to Firestore over REST with a `FIREBASE_ADMIN_TOKEN` env var, a short-lived token that PR #2 removed for being unreliable. The working handler is the Cloud Function, but nothing sends ioTec there.
 2. **Payment start does not check who is calling (6 × 8 = 48). Fixed in PR #5, not merged.** The same route checks only that an `Authorization: Bearer` header exists. It does not verify the Firebase token or check that the caller belongs to `organizationId`.
-3. **Webhook is not safe to repeat (5 × 7 = 35). Partly fixed in PR #5.** PR #5 skips a repeat of the most recent payment and extends early renewals from the current end date. Still open: it does not check the amount paid, compares signatures with `!==` (not constant time), and only remembers the last payment id (an old retry that arrives after a newer payment would add a month).
+3. **Webhook is not safe to repeat (5 × 7 = 35). Mostly fixed in PR #5, not merged.** PR #5 skips a repeat of the most recent payment, extends early renewals from the current end date, turns a plan on only for a UGX 100,000 payment, and compares signatures in constant time. Still open: it only remembers the last payment id (an old retry that arrives after a newer payment would add a month), and the `amount`/`currency` field names are not yet confirmed against a real ioTec callback.
 4. **Plan gate only on POS (7 × 5 = 35). Partly fixed in PR #5.** PR #5 adds a Firestore rule so no sale can be saved without an active plan. Other pages still work with an expired plan; decide if that is wanted (read-only access after expiry is a common choice).
 5. **Invite email through personal Gmail SMTP (6 × 5 = 30).** Gmail limits sends and these mails can land in spam.
 6. **`functions.config()` is deprecated (10 × 6 = 60, on a deadline).** Google is retiring it; the shutdown date reported is March 2027. `functions/src/index.ts` reads the invite-email Gmail credentials from it, with an env-var fallback. (The ioTec secret already comes from `process.env`.)
@@ -82,4 +82,4 @@ Scores: frequency (1–10) × severity (1–10).
 
 ## 6. What "done" for launch needs
 
-See [IMPROVEMENTS.md](IMPROVEMENTS.md). In short: merge PR #2 and PR #5, test one real ioTec payment end to end, finish the webhook checks (amount, constant-time compare), move email to a transactional provider, add CI, and add a sales report with CSV export.
+See [IMPROVEMENTS.md](IMPROVEMENTS.md). In short: merge PR #2 and PR #5, test one real ioTec payment end to end, keep every processed payment id in the webhook, move email to a transactional provider, add CI, and add a sales report with CSV export.

@@ -141,7 +141,7 @@ AIPharmacy is a cloud SaaS for pharmacy businesses. It covers sign-up, outlets, 
 | BIL-1 | Owner starts a UGX 100,000 monthly payment through ioTec Pay. | Built |
 | BIL-2 | A signed ioTec webhook activates the plan for one month. | PR #5 – handler is the Cloud Function (PR #2); PR #5 points payments at it. Not yet tested with a live payment. |
 | BIL-3 | The payment start API checks the caller's Firebase token and that the caller is an active owner or manager of the org. | PR #5 |
-| BIL-4 | The webhook is idempotent, checks the amount and extends from the current end date. | Partial (PR #5: skips a repeat of the last payment and extends from the end date; no amount check) |
+| BIL-4 | The webhook is idempotent, checks the amount and extends from the current end date. | PR #5, mostly (skips a repeat of the last payment, requires UGX 100,000, extends from the end date; only the last payment id is remembered) |
 | BIL-5 | Every page, not only POS, respects an expired plan. | Partial (PR #5: Firestore rule blocks new sales without an active plan; other pages stay open) |
 | BIL-6 | Send renewal reminders before the plan ends. | Planned |
 | BIL-7 | Invoices and receipts for the subscription. | Planned |

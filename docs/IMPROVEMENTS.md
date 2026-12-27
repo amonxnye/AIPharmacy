@@ -12,8 +12,8 @@ Score = frequency (1–10) × severity (1–10). A score of 5 or more is worth f
 | --- | --- | --- | --- | --- |
 | 1 | ✅ PR #5 (not merged). Send ioTec webhooks to the Cloud Function `handleIoTecPaymentWebhook`, not to `/api/webhooks/iotec-payment`. | 90 | `src/app/api/payments/initiate-subscription/route.ts` (`webhook_url`) | A sandbox payment turns the plan active with no manual step. |
 | 2 | ✅ PR #5 (not merged). Verify the Firebase ID token in the payment start route and check that the user is owner of `organizationId`. | 48 | same route, use `firebase-admin` `verifyIdToken` | A request with a fake token or another org's id gets 401/403. |
-| 3 | Partly in PR #5 (repeat of last payment skipped; extends from end date). Still to do: keep every processed `transaction_id`, check amount = 100,000 UGX, use `crypto.timingSafeEqual`. | 35 | `functions/src/index.ts` | Unit tests for: repeat delivery, wrong amount, bad signature, early renewal. |
-| 4 | Merge PR #2 and PR #5 so the payment fixes, Google sign-in and new UI reach `main`. Then test one real ioTec payment. | 60 | GitHub | `main` contains `0117b0a` and `5e74124`; a live payment activates a plan. Owner decides. |
+| 3 | Mostly in PR #5 (not merged): repeat of last payment skipped, extends from end date, only a UGX 100,000 payment activates, constant-time signature check. Still to do: keep every processed `transaction_id`, and confirm ioTec's real field names for `amount` and `currency`. | 35 | `functions/src/index.ts` | Unit tests for: repeat delivery, wrong amount, bad signature, early renewal. |
+| 4 | Merge PR #2 and PR #5 so the payment fixes, Google sign-in and new UI reach `main`. Then test one real ioTec payment. | 60 | GitHub | `main` contains `0117b0a` and `8c14024`; a live payment activates a plan. Owner decides. |
 | 5 | Move off `functions.config()` to Firebase params / Secret Manager. | 60 | `functions/src/index.ts` | `firebase deploy --only functions` works with no runtime config. |
 
 ## P1: needed for a trustworthy product
