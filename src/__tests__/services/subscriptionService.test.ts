@@ -9,6 +9,14 @@ describe("subscriptionService", () => {
   });
 
   describe("daysUntilExpiry", () => {
+    // Pin "now" to testDate so the expected day counts stay valid over time.
+    beforeEach(() => {
+      jest.useFakeTimers().setSystemTime(testDate);
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
     it("should return positive days for future date", () => {
       const futureDate = new Date(testDate);
       futureDate.setDate(futureDate.getDate() + 15);
