@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
+import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { useOrganization } from "@/contexts/OrganizationContext";
 import { productService } from "@/lib/services/productService";
@@ -37,6 +38,8 @@ export default function POSPage() {
   const currency = organization?.currency || "USD";
   const taxRate = organization?.taxRate ?? 0; // stored as a decimal (e.g. 0.18)
   const branch = selectedBranch || branches[0] || null;
+  // A new pharmacy has no subscription record until its first payment.
+  const noPlan = !!organization && !organization.subscription;
 
   const [products, setProducts] = useState<Product[]>([]);
   const [stockByProduct, setStockByProduct] = useState<Record<string, number>>({});
@@ -224,15 +227,21 @@ export default function POSPage() {
         <div>
           <AlertCircle className="mx-auto h-8 w-8 text-gray-300" />
           <p className="mt-3 text-sm text-gray-600">
-            No outlet selected. Create an outlet to start selling.
+            Add an outlet to start selling.
           </p>
+          <Link
+            href="/onboarding/branch"
+            className="mt-4 inline-block rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700"
+          >
+            Add outlet
+          </Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-[calc(100vh-8rem)] gap-6">
+    <div className="flex flex-col gap-6 lg:h-[calc(100vh-8rem)] lg:flex-row">
       {/* Left — product selection */}
       <div className="flex flex-1 flex-col space-y-4">
         <div>
@@ -259,8 +268,18 @@ export default function POSPage() {
               <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-center text-sm text-gray-500">
-              No products yet. Add products in Inventory to sell them here.
+            <div className="flex h-full items-center justify-center py-8 text-center text-sm text-gray-500">
+              {searchQuery ? (
+                "No products match your search."
+              ) : (
+                <span>
+                  No products yet.{" "}
+                  <Link href="/inventory" className="font-medium text-teal-700 hover:text-teal-800">
+                    Add products in Inventory
+                  </Link>{" "}
+                  to sell them here.
+                </span>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -291,7 +310,7 @@ export default function POSPage() {
       </div>
 
       {/* Right — cart & checkout */}
-      <div className="flex w-96 flex-col rounded-lg border border-gray-200 bg-white">
+      <div className="flex w-full flex-col rounded-lg border border-gray-200 bg-white lg:w-96">
         <div className="border-b border-gray-200 px-6 py-4">
           <h2 className="text-sm font-semibold text-gray-900">Current sale</h2>
         </div>
@@ -392,6 +411,18 @@ export default function POSPage() {
             </div>
           </div>
 
+          {noPlan && (
+            <div className="mt-4 flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700">
+              <AlertCircle className="h-4 w-4 shrink-0 text-gray-400" />
+              <span>
+                Activate your plan to record sales.{" "}
+                <Link href="/subscription" className="font-medium text-teal-700 hover:text-teal-800">
+                  Activate
+                </Link>
+              </span>
+            </div>
+          )}
+
           {subscriptionExpired && (
             <div className="mt-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               <AlertCircle className="h-4 w-4 shrink-0" />
@@ -401,7 +432,7 @@ export default function POSPage() {
 
           <button
             onClick={handleCheckout}
-            disabled={cart.length === 0 || checkingOut || subscriptionExpired}
+            disabled={cart.length === 0 || checkingOut || subscriptionExpired || noPlan}
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-teal-600 px-4 py-3 text-sm font-medium text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:bg-gray-300"
           >
             {checkingOut ? (

@@ -61,8 +61,8 @@ export default function SubscriptionPage() {
         {/* Subscription Status */}
         <div className="rounded-lg border border-gray-200 bg-white p-6">
           <p className="text-sm font-medium text-gray-600">Status</p>
-          <h3 className={`mt-1 text-5xl font-bold ${isActive ? "text-gray-900" : "text-red-700"}`}>
-            {isActive ? "Active" : "Inactive"}
+          <h3 className={`mt-1 text-5xl font-semibold ${isActive || !subscription ? "text-gray-900" : "text-red-700"}`}>
+            {isActive ? "Active" : subscription ? "Expired" : "Not started"}
           </h3>
           {isActive && (
             <p className="mt-2 text-sm text-gray-500 tabular-nums">
@@ -89,7 +89,9 @@ export default function SubscriptionPage() {
 
           {!subscription && (
             <p className="mt-4 text-sm text-gray-600">
-              You don&apos;t have an active subscription. Subscribe to start processing sales.
+              Activate your plan to record sales. You pay by mobile money on a secure
+              ioTec Pay page, then come back here. The plan starts as soon as the
+              payment clears.
             </p>
           )}
 
@@ -106,7 +108,7 @@ export default function SubscriptionPage() {
             ) : (
               <>
                 <CreditCard className="h-4 w-4" />
-                {isActive ? "Renew Subscription" : "Get Subscription"}
+                {subscription ? "Renew plan" : "Activate plan"}
               </>
             )}
           </button>
