@@ -12,7 +12,8 @@ Date: 2026-12-27. These documents were written from the code, not from older doc
 
 - `main` (commit `850c183`, 2026-08-07 merge of PR #1) is the base app.
 - PR #2 (draft, branch `claude/software-review-usecases-7dpe7r`, head `0117b0a`) holds newer work: the webhook move to a Cloud Function, date fixes, Google sign-in, the new landing page and the full UI restyle (PR #3 was merged into this branch). It is **not on `main`**.
-- Work in progress: a separate thread ("Make AIPharmacy polished and self-serve") is changing the app now (polish, user journey, self-serve sign-up). At the time of writing it had not pushed a branch. These docs do not describe that work as done.
+- PR #5 (draft, branch `claude/project-thread-5w49c0`, head `5e74124`) is built **on top of the PR #2 branch**. It fixes the payment callback, checks who starts a payment, blocks sales for orgs with no active plan, fixes ESLint and the failing test files, and adds a setup checklist, a real 7-day sales chart and a mobile menu. It is **not merged** anywhere yet. The docs mark these items "PR #5".
+- Merge order: PR #2 into `main`, then PR #5 (or PR #5 into the PR #2 branch first, then PR #2). Both need the owner's decision.
 
 ## Older documents in the repo root
 

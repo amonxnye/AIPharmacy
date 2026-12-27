@@ -10,18 +10,18 @@ Score = frequency (1–10) × severity (1–10). A score of 5 or more is worth f
 
 | # | Improvement | Score | Where | Done when |
 | --- | --- | --- | --- | --- |
-| 1 | Send ioTec webhooks to the Cloud Function `handleIoTecPaymentWebhook`, not to `/api/webhooks/iotec-payment`. | 90 | `src/app/api/payments/initiate-subscription/route.ts` (`webhook_url`) | A sandbox payment turns the plan active with no manual step. |
-| 2 | Verify the Firebase ID token in the payment start route and check that the user is owner of `organizationId`. | 48 | same route, use `firebase-admin` `verifyIdToken` | A request with a fake token or another org's id gets 401/403. |
-| 3 | Make the webhook idempotent (store `transaction_id`, skip repeats), check amount = 100,000 UGX, use `crypto.timingSafeEqual`, and extend from the later of today or the current end date. | 35 | `functions/src/index.ts` | Unit tests for: repeat delivery, wrong amount, bad signature, early renewal. |
-| 4 | Merge PR #2 so the Cloud Function handler, Google sign-in and new UI reach `main`. | 60 | GitHub | `main` head contains `0117b0a`. Owner decides. |
+| 1 | ✅ PR #5 (not merged). Send ioTec webhooks to the Cloud Function `handleIoTecPaymentWebhook`, not to `/api/webhooks/iotec-payment`. | 90 | `src/app/api/payments/initiate-subscription/route.ts` (`webhook_url`) | A sandbox payment turns the plan active with no manual step. |
+| 2 | ✅ PR #5 (not merged). Verify the Firebase ID token in the payment start route and check that the user is owner of `organizationId`. | 48 | same route, use `firebase-admin` `verifyIdToken` | A request with a fake token or another org's id gets 401/403. |
+| 3 | Partly in PR #5 (repeat of last payment skipped; extends from end date). Still to do: keep every processed `transaction_id`, check amount = 100,000 UGX, use `crypto.timingSafeEqual`. | 35 | `functions/src/index.ts` | Unit tests for: repeat delivery, wrong amount, bad signature, early renewal. |
+| 4 | Merge PR #2 and PR #5 so the payment fixes, Google sign-in and new UI reach `main`. Then test one real ioTec payment. | 60 | GitHub | `main` contains `0117b0a` and `5e74124`; a live payment activates a plan. Owner decides. |
 | 5 | Move off `functions.config()` to Firebase params / Secret Manager. | 60 | `functions/src/index.ts` | `firebase deploy --only functions` works with no runtime config. |
 
 ## P1: needed for a trustworthy product
 
 | # | Improvement | Score | Where | Done when |
 | --- | --- | --- | --- | --- |
-| 6 | Gate every app page (not only POS) on an active plan or trial, with a clear renew screen. | 35 | `ProtectedRoute.tsx` or `OrganizationContext.tsx` | Expired org sees the renew screen on every page; billing page stays reachable. |
-| 7 | Fix ESLint config and the 2 failing test suites; add a GitHub Actions workflow for type check, lint and tests. | 30 | `eslint.config.mjs`, `jest.setup.js` (mock `firebase/analytics`), `.github/workflows/ci.yml` | CI green on a PR. |
+| 6 | Partly in PR #5 (Firestore rule blocks sales without a plan). Decide what other pages do after expiry (for example read-only), then add a clear renew screen. | 35 | `ProtectedRoute.tsx` or `OrganizationContext.tsx` | Expired org sees the renew screen on every page; billing page stays reachable. |
+| 7 | ESLint and the 2 failing test suites fixed in PR #5. Still to do: a GitHub Actions workflow for type check, lint and tests. | 30 | `eslint.config.mjs`, `jest.setup.js` (mock `firebase/analytics`), `.github/workflows/ci.yml` | CI green on a PR. |
 | 8 | Send invite and system email through a transactional provider with SPF, DKIM and DMARC. | 30 | `functions/src/index.ts` | Invite reaches Gmail inbox, not spam. |
 | 9 | Add `/procurement` and `/subscription` to `PAGE_ROLES`. | 24 | `src/components/RoleGuard.tsx` | Cashier does not see them in the menu. |
 | 10 | Void and refund a sale, return stock to the batch, record who did it. | 30 | `salesService.ts`, `pos/page.tsx` | Refund test restores batch quantity. |
@@ -57,7 +57,7 @@ Score = frequency (1–10) × severity (1–10). A score of 5 or more is worth f
 | No API keys in frontend or git | ioTec keys are server-only. Firebase web config is public by design. Check git history before launch. |
 | Rotate any committed key | Not checked |
 | Rate limiting | Firebase Auth defaults only; none on API routes |
-| Auth on every route | Payment start route: **no** (item 2) |
+| Auth on every route | Payment start route: fixed in PR #5 (item 2) |
 | Database rules: users see only their own org | Yes, not tested (item 12) |
 | Server-side validation | Partial (`sanitize.ts`, rules); payment route no |
 | Spending cap on cloud provider | Not set; add a Google Cloud budget alert |
@@ -70,7 +70,7 @@ Score = frequency (1–10) × severity (1–10). A score of 5 or more is worth f
 | Meta tags and OG image | Title and description only; no Open Graph image |
 | Privacy policy and terms | Missing |
 | Analytics for drop-off | Firebase Analytics is initialised; no funnel events |
-| Sign-up, payment and reset tested end to end | Sign-up and reset: manual only. Payment: broken (item 1) |
+| Sign-up, payment and reset tested end to end | Sign-up and reset: manual only. Payment: broken on `main`; fixed in PR #5 but not tested live |
 | Email not in spam | No (item 8) |
 | Contact channel for users | Not in app |
 | Rollback plan | Firebase App Hosting keeps rollouts; write the steps down |
