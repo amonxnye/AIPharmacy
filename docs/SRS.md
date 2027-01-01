@@ -5,8 +5,6 @@ Version 3.0 · Date: 2026-12-27 · Replaces the "current state" parts of root `S
 Each requirement has an ID and a status:
 
 - **Built** – in the code on `main`.
-- **PR #2** – in the code only on the PR #2 branch.
-- **PR #5** – in the code only on the PR #5 branch (draft, built on PR #2).
 - **Partial** – built with a gap that is named.
 - **Planned** – not built.
 
@@ -56,7 +54,7 @@ AIPharmacy is a cloud SaaS for pharmacy businesses. It covers sign-up, outlets, 
 | --- | --- | --- |
 | AUTH-1 | A user can register with email and password and must verify the email. | Built |
 | AUTH-2 | A user can log in and reset a forgotten password by email. | Built |
-| AUTH-3 | A user can sign in with Google. | PR #2 |
+| AUTH-3 | A user can sign in with Google. | Built |
 | AUTH-4 | A user who belongs to more than one organization picks one after login. | Built |
 | AUTH-5 | A user can turn on multi-factor sign-in. | Planned |
 | AUTH-6 | An owner can end all sessions of one staff member. | Planned |
@@ -104,7 +102,7 @@ AIPharmacy is a cloud SaaS for pharmacy businesses. It covers sign-up, outlets, 
 | POS-3 | On checkout, record the sale and take stock FEFO in one Firestore transaction. Fail the sale if stock is short. | Built |
 | POS-4 | Record payment method: cash, mobile money or card. | Built (label only, no payment capture) |
 | POS-5 | Show a receipt with a receipt number after the sale. | Built |
-| POS-6 | Block sales when the subscription is not active, and offer renewal. | Built (UI). PR #5 adds the server rule and covers orgs that never paid. |
+| POS-6 | Block sales when the subscription is not active, and offer renewal. | Built (POS screen and Firestore rule; also covers orgs that never paid) |
 | POS-7 | Void or refund a sale and return the stock. | Planned (status values exist, no flow) |
 | POS-8 | Scan barcodes to add items. | Planned |
 | POS-9 | Keep selling when offline and sync later. | Planned |
@@ -122,9 +120,9 @@ AIPharmacy is a cloud SaaS for pharmacy businesses. It covers sign-up, outlets, 
 | ID | Requirement | Status |
 | --- | --- | --- |
 | DSH-1 | Show sales today (total and count), product count, low stock, expiring soon and recent sales. | Built |
-| DSH-2 | Remove fake chart data. | PR #2 |
-| DSH-3 | Show a 7-day sales trend from real sales. | PR #5 |
-| DSH-4 | Show a setup checklist to new organizations (outlet, product, stock, plan, first sale, team). | PR #5 |
+| DSH-2 | Remove fake chart data. | Built |
+| DSH-3 | Show a 7-day sales trend from real sales. | Built |
+| DSH-4 | Show a setup checklist to new organizations (outlet, product, stock, plan, first sale, team). | Built |
 | RPT-1 | Sales report by date range, outlet, cashier and product. | Planned |
 | RPT-2 | Export reports and data to CSV and PDF. | Planned |
 | RPT-3 | Profit report (sales minus batch cost). | Planned |
@@ -139,10 +137,10 @@ AIPharmacy is a cloud SaaS for pharmacy businesses. It covers sign-up, outlets, 
 | ID | Requirement | Status |
 | --- | --- | --- |
 | BIL-1 | Owner starts a UGX 100,000 monthly payment through ioTec Pay. | Built |
-| BIL-2 | A signed ioTec webhook activates the plan for one month. | PR #5 – handler is the Cloud Function (PR #2); PR #5 points payments at it. Not yet tested with a live payment. |
-| BIL-3 | The payment start API checks the caller's Firebase token and that the caller is an active owner or manager of the org. | PR #5 |
-| BIL-4 | The webhook is idempotent, checks the amount and extends from the current end date. | PR #5, mostly (skips a repeat of the last payment, requires UGX 100,000, extends from the end date; only the last payment id is remembered) |
-| BIL-5 | Every page, not only POS, respects an expired plan. | Partial (PR #5: Firestore rule blocks new sales without an active plan; other pages stay open) |
+| BIL-2 | A signed ioTec webhook activates the plan for one month. | Built (Cloud Function handler). Not yet tested with a live payment. |
+| BIL-3 | The payment start API checks the caller's Firebase token and that the caller is an active owner or manager of the org. | Built |
+| BIL-4 | The webhook is idempotent, checks the amount and extends from the current end date. | Partial (skips a repeat of the last payment, requires UGX 100,000, extends from the end date; only the last payment id is remembered) |
+| BIL-5 | Every page, not only POS, respects an expired plan. | Partial (Firestore rule blocks new sales without an active plan; other pages stay open) |
 | BIL-6 | Send renewal reminders before the plan ends. | Planned |
 | BIL-7 | Invoices and receipts for the subscription. | Planned |
 
@@ -150,9 +148,9 @@ AIPharmacy is a cloud SaaS for pharmacy businesses. It covers sign-up, outlets, 
 
 | Interface | Detail |
 | --- | --- |
-| `POST /api/payments/initiate-subscription` | Next.js route. Calls ioTec `POST /payments/create`. Env: `IOTEC_CLIENT_ID`, `IOTEC_SECRET`, `IOTEC_API_URL`, `NEXT_PUBLIC_APP_URL`. PR #5 adds Firebase Admin auth and `IOTEC_WEBHOOK_URL` (defaults to the Cloud Function URL). |
-| `POST /api/webhooks/iotec-payment` | `main`: writes subscription via Firestore REST. PR #2: returns 410 Gone. |
-| Cloud Function `handleIoTecPaymentWebhook` | PR #2. HTTP. Checks HMAC-SHA256 in `x-iotec-signature`, writes `organizations/{orgId}/subscription/{orgId}`. |
+| `POST /api/payments/initiate-subscription` | Next.js route. Calls ioTec `POST /payments/create`. Env: `IOTEC_CLIENT_ID`, `IOTEC_SECRET`, `IOTEC_API_URL`, `NEXT_PUBLIC_APP_URL`, `IOTEC_WEBHOOK_URL` (defaults to the Cloud Function URL). Verifies the caller with Firebase Admin. |
+| `POST /api/webhooks/iotec-payment` | Retired. Returns 410 Gone. |
+| Cloud Function `handleIoTecPaymentWebhook` | HTTP. Checks HMAC-SHA256 in `x-iotec-signature` (constant-time), checks the amount, writes `organizations/{orgId}/subscription/{orgId}`. |
 | Cloud Function `sendInviteEmail` | Callable. Sends invite email with nodemailer over Gmail. |
 | Cloud Function `expireOldInvitations` | Scheduled daily. |
 
@@ -187,6 +185,6 @@ Rules (`firestore.rules`, 176 lines) allow access only to members of the org, an
 | NFR-5 | Errors do not show stack traces or internal messages to users. | Partial (`ErrorBoundary` shows a calm message, but also the raw `error.message` in a details panel) |
 | NFR-6 | Errors are tracked centrally. | Planned |
 | NFR-7 | Daily database backups with a tested restore. | Planned |
-| NFR-8 | Lint, type check and tests run on every pull request. | Partial (PR #5 makes lint and all tests run; no `.github/workflows` yet) |
-| NFR-9 | WCAG 2.1 AA for main flows. | Partial (some ARIA work on PR #2; PR #5 adds a mobile menu) |
-| NFR-10 | Dates and the "today" boundary use the organization's time zone. | Partial (PR #2 normalises to end of day in server time) |
+| NFR-8 | Lint, type check and tests run on every pull request. | Partial (lint and all tests run locally; no `.github/workflows` yet) |
+| NFR-9 | WCAG 2.1 AA for main flows. | Partial (some ARIA labels; mobile menu) |
+| NFR-10 | Dates and the "today" boundary use the organization's time zone. | Partial (end of day in server time) |
