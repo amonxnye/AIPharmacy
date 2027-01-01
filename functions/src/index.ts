@@ -1,6 +1,7 @@
 import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 import * as nodemailer from "nodemailer";
+import * as crypto from "crypto";
 
 admin.initializeApp();
 
@@ -278,7 +279,7 @@ export const expireOldInvitations = functions.pubsub
           expiredCount++;
         });
 
-        if (!batch.isEmpty) {
+        if (!expiredInvitesSnapshot.empty) {
           await batch.commit();
         }
       }
@@ -290,3 +291,130 @@ export const expireOldInvitations = functions.pubsub
       return null;
     }
   });
+
+// Monthly plan price in UGX.
+const PLAN_PRICE_UGX = 100000;
+
+/**
+ * Cloud Function to handle ioTec payment webhooks reliably
+ * Uses admin SDK to write subscription data to Firestore with proper authorization
+ * Verifies webhook signature to prevent unauthorized updates
+ */
+export const handleIoTecPaymentWebhook = functions.https.onRequest(
+  async (req, res) => {
+    // Only accept POST requests
+    if (req.method !== "POST") {
+      res.status(405).json({ error: "Method not allowed" });
+      return;
+    }
+
+    try {
+      const payload = req.body;
+      const signature = req.headers["x-iotec-signature"] as string;
+
+      // Verify webhook signature
+      const ioTecSecret = process.env.IOTEC_SECRET;
+      if (!ioTecSecret || !signature) {
+        res.status(401).json({ error: "Invalid signature" });
+        return;
+      }
+
+      const hash = crypto
+        .createHmac("sha256", ioTecSecret)
+        .update(JSON.stringify(payload))
+        .digest("hex");
+
+      // Constant-time comparison, so the check leaks nothing through timing.
+      const expected = Buffer.from(hash, "utf8");
+      const received = Buffer.from(signature, "utf8");
+      if (
+        expected.length !== received.length ||
+        !crypto.timingSafeEqual(expected, received)
+      ) {
+        res.status(401).json({ error: "Signature mismatch" });
+        return;
+      }
+
+      const { transaction_id, status } = payload;
+      // Fall back to the merchant reference we set at payment start:
+      // "SUB-<orgId>-<timestamp>". Firestore auto IDs contain no "-".
+      const orgId: string | undefined =
+        payload.organization_id ||
+        (typeof payload.merchant_reference === "string"
+          ? payload.merchant_reference.split("-")[1]
+          : undefined);
+
+      // Validate required fields
+      if (!transaction_id || !status || !orgId) {
+        res.status(400).json({ error: "Missing required fields" });
+        return;
+      }
+
+      // Only process successful payments
+      if (status !== "success") {
+        res.status(200).json({ success: true });
+        return;
+      }
+
+      // Only the full plan price turns a plan on. This must match the amount
+      // set in src/app/api/payments/initiate-subscription/route.ts.
+      const paidAmount = Number(payload.amount);
+      const paidCurrency = payload.currency ?? "UGX";
+      if (paidAmount !== PLAN_PRICE_UGX || paidCurrency !== "UGX") {
+        console.error(
+          `Rejected payment ${transaction_id} for org ${orgId}: ` +
+          `${payload.amount} ${payload.currency}`
+        );
+        res.status(400).json({ error: "Unexpected amount" });
+        return;
+      }
+
+      const db = admin.firestore();
+      const subscriptionRef = db
+        .collection("organizations")
+        .doc(orgId)
+        .collection("subscription")
+        .doc(orgId);
+
+      // A retried webhook for the same payment must not add another month.
+      const existing = await subscriptionRef.get();
+      if (existing.exists && existing.get("paymentReference") === transaction_id) {
+        res.status(200).json({ success: true, duplicate: true });
+        return;
+      }
+
+      // An early renewal extends from the current end date, so no paid days
+      // are lost. A new or lapsed plan starts now.
+      const now = new Date();
+      const currentEnd: Date | undefined = existing.exists
+        ? existing.get("endDate")?.toDate()
+        : undefined;
+      const startDate = currentEnd && currentEnd > now ? existing.get("startDate").toDate() : now;
+      const endDate = new Date(currentEnd && currentEnd > now ? currentEnd : now);
+      endDate.setMonth(endDate.getMonth() + 1);
+      // Normalize to end-of-day
+      endDate.setHours(23, 59, 59, 999);
+
+      // Use admin SDK to write subscription with proper authorization
+      // This bypasses security rules and ensures atomic write
+      await subscriptionRef.set({
+        organizationId: orgId,
+        startDate: admin.firestore.Timestamp.fromDate(startDate),
+        endDate: admin.firestore.Timestamp.fromDate(endDate),
+        status: "active",
+        paymentReference: transaction_id,
+        renewalEnabled: false,
+        createdAt: admin.firestore.Timestamp.now(),
+        updatedAt: admin.firestore.Timestamp.now(),
+      });
+
+      console.log(
+        `Subscription created for org ${orgId}, transaction ${transaction_id}`
+      );
+      res.status(200).json({ success: true });
+    } catch (error) {
+      console.error("Webhook processing error:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  }
+);

@@ -57,3 +57,8 @@ beforeAll(() => {
 afterAll(() => {
   console.error = originalError
 })
+
+// firebase/analytics touches browser APIs that jsdom lacks.
+jest.mock('firebase/analytics', () => ({
+  getAnalytics: jest.fn(),
+}))

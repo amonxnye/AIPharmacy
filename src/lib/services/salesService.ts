@@ -117,6 +117,31 @@ export const salesService = {
     return snap.docs.map((d) => mapSale(d.id, organizationId, d.data()));
   },
 
+  // Date and total of each sale since a given date, for trend charts.
+  async getSalesSince(
+    organizationId: string,
+    since: Date,
+    branchId?: string
+  ): Promise<{ createdAt: Date; total: number }[]> {
+    const salesCol = collection(db, "organizations", organizationId, "sales");
+    const sinceTs = Timestamp.fromDate(since);
+    const q = branchId
+      ? query(
+          salesCol,
+          where("branchId", "==", branchId),
+          where("createdAt", ">=", sinceTs)
+        )
+      : query(salesCol, where("createdAt", ">=", sinceTs));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        createdAt: (data.createdAt as Timestamp)?.toDate() || new Date(),
+        total: (data.total as number) || 0,
+      };
+    });
+  },
+
   // Aggregate sales since a given date (client-side sum over a bounded window).
   async getSalesSummary(
     organizationId: string,
