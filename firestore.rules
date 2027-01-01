@@ -115,6 +115,12 @@ service cloud.firestore {
       match /stock/{stockId} {
         allow read: if isMember(orgId);
         allow write: if hasRole(orgId, ['owner', 'manager', 'pharmacist', 'inventory_officer']);
+        // A cashier's sale lowers stock in the same transaction. Cashiers may
+        // only lower the quantity, never raise it or change anything else.
+        allow update: if hasRole(orgId, ['cashier'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantity'])
+          && request.resource.data.quantity < resource.data.quantity
+          && request.resource.data.quantity >= 0;
       }
 
       // Sales — append-only ledger
@@ -169,14 +175,14 @@ service cloud.firestore {
       }
 
       // Procurement — purchase orders
-      match /purchase_orders/{poId} {
+      match /purchaseOrders/{poId} {
         allow read: if isMember(orgId);
         allow create, update: if hasRole(orgId, ['owner', 'manager', 'inventory_officer']);
         allow delete: if isManagerOrOwner(orgId);
       }
 
       // Procurement — goods receipts
-      match /goods_receipts/{grnId} {
+      match /goodsReceipts/{grnId} {
         allow read: if isMember(orgId);
         allow create, update: if hasRole(orgId, ['owner', 'manager', 'inventory_officer']);
         allow delete: if isManagerOrOwner(orgId);

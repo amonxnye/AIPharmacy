@@ -131,7 +131,8 @@ export const userService = {
       assignedOutletIds: profile.assignedOutletIds,
       status: profile.status,
       createdAt: serverTimestamp(),
-      invitedBy: profile.invitedBy,
+      // Firestore rejects undefined values; the owner's own profile has no inviter.
+      ...(profile.invitedBy ? { invitedBy: profile.invitedBy } : {}),
     });
   },
 
