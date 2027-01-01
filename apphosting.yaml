@@ -1,5 +1,5 @@
 runConfig:
-  runtime: nodejs20
+  runtime: nodejs24
 
 env:
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY
