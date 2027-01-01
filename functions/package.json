@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Cloud Functions for AI Pharmacy",
   "scripts": {
-    "lint": "eslint --ext .js,.ts .",
+    "lint": "cross-env ESLINT_USE_FLAT_CONFIG=false eslint --ext .js,.ts .",
     "build": "tsc",
     "build:watch": "tsc --watch",
     "serve": "npm run build && firebase emulators:start --only functions",
@@ -25,6 +25,7 @@
     "@types/nodemailer": "^6.4.24",
     "@typescript-eslint/eslint-plugin": "^6.0.0",
     "@typescript-eslint/parser": "^6.0.0",
+    "cross-env": "^7.0.3",
     "eslint": "^8.50.0",
     "eslint-config-google": "^0.14.0",
     "eslint-plugin-import": "^2.29.0",

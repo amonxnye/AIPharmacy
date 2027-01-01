@@ -251,7 +251,7 @@ Smart pharmacy management powered by AI
 export const expireOldInvitations = functions.pubsub
   .schedule("0 0 * * *")
   .timeZone("UTC")
-  .onRun(async (context) => {
+  .onRun(async () => {
     const db = admin.firestore();
     const now = new Date();
 
@@ -335,17 +335,17 @@ export const handleIoTecPaymentWebhook = functions.https.onRequest(
         return;
       }
 
-      const { transaction_id, status } = payload;
+      const { transaction_id: transactionId, status } = payload;
       // Fall back to the merchant reference we set at payment start:
       // "SUB-<orgId>-<timestamp>". Firestore auto IDs contain no "-".
       const orgId: string | undefined =
         payload.organization_id ||
-        (typeof payload.merchant_reference === "string"
-          ? payload.merchant_reference.split("-")[1]
-          : undefined);
+        (typeof payload.merchant_reference === "string" ?
+          payload.merchant_reference.split("-")[1] :
+          undefined);
 
       // Validate required fields
-      if (!transaction_id || !status || !orgId) {
+      if (!transactionId || !status || !orgId) {
         res.status(400).json({ error: "Missing required fields" });
         return;
       }
@@ -362,7 +362,7 @@ export const handleIoTecPaymentWebhook = functions.https.onRequest(
       const paidCurrency = payload.currency ?? "UGX";
       if (paidAmount !== PLAN_PRICE_UGX || paidCurrency !== "UGX") {
         console.error(
-          `Rejected payment ${transaction_id} for org ${orgId}: ` +
+          `Rejected payment ${transactionId} for org ${orgId}: ` +
           `${payload.amount} ${payload.currency}`
         );
         res.status(400).json({ error: "Unexpected amount" });
@@ -378,7 +378,7 @@ export const handleIoTecPaymentWebhook = functions.https.onRequest(
 
       // A retried webhook for the same payment must not add another month.
       const existing = await subscriptionRef.get();
-      if (existing.exists && existing.get("paymentReference") === transaction_id) {
+      if (existing.exists && existing.get("paymentReference") === transactionId) {
         res.status(200).json({ success: true, duplicate: true });
         return;
       }
@@ -386,9 +386,9 @@ export const handleIoTecPaymentWebhook = functions.https.onRequest(
       // An early renewal extends from the current end date, so no paid days
       // are lost. A new or lapsed plan starts now.
       const now = new Date();
-      const currentEnd: Date | undefined = existing.exists
-        ? existing.get("endDate")?.toDate()
-        : undefined;
+      const currentEnd: Date | undefined = existing.exists ?
+        existing.get("endDate")?.toDate() :
+        undefined;
       const startDate = currentEnd && currentEnd > now ? existing.get("startDate").toDate() : now;
       const endDate = new Date(currentEnd && currentEnd > now ? currentEnd : now);
       endDate.setMonth(endDate.getMonth() + 1);
@@ -402,14 +402,14 @@ export const handleIoTecPaymentWebhook = functions.https.onRequest(
         startDate: admin.firestore.Timestamp.fromDate(startDate),
         endDate: admin.firestore.Timestamp.fromDate(endDate),
         status: "active",
-        paymentReference: transaction_id,
+        paymentReference: transactionId,
         renewalEnabled: false,
         createdAt: admin.firestore.Timestamp.now(),
         updatedAt: admin.firestore.Timestamp.now(),
       });
 
       console.log(
-        `Subscription created for org ${orgId}, transaction ${transaction_id}`
+        `Subscription created for org ${orgId}, transaction ${transactionId}`
       );
       res.status(200).json({ success: true });
     } catch (error) {
