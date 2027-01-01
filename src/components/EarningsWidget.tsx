@@ -59,39 +59,39 @@ export default function EarningsWidget({ organizationId, currency }: EarningsWid
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg bg-gradient-to-br from-teal-50 to-teal-100 p-4 ring-1 ring-teal-200">
+      <div className="rounded-lg border border-gray-200 bg-white p-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-teal-700">Today&apos;s Earnings</p>
-            <p className="mt-2 text-2xl font-bold text-teal-900">
+            <p className="text-sm text-gray-600">Today&apos;s Earnings</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums text-gray-900">
               {formatCurrency(todayEarnings, currency)}
             </p>
           </div>
-          <DollarSign className="h-10 w-10 text-teal-600" />
+          <DollarSign className="h-4 w-4 text-gray-400" />
         </div>
       </div>
 
-      <div className="rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 p-4 ring-1 ring-blue-200">
+      <div className="rounded-lg border border-gray-200 bg-white p-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-blue-700">This Month</p>
-            <p className="mt-2 text-2xl font-bold text-blue-900">
+            <p className="text-sm text-gray-600">This Month</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums text-gray-900">
               {formatCurrency(monthEarnings, currency)}
             </p>
           </div>
-          <Calendar className="h-10 w-10 text-blue-600" />
+          <Calendar className="h-4 w-4 text-gray-400" />
         </div>
       </div>
 
-      <div className="rounded-lg bg-gradient-to-br from-purple-50 to-purple-100 p-4 ring-1 ring-purple-200">
+      <div className="rounded-lg border border-gray-200 bg-white p-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-purple-700">Last 30 Days</p>
-            <p className="mt-2 text-2xl font-bold text-purple-900">
+            <p className="text-sm text-gray-600">Last 30 Days</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums text-gray-900">
               {formatCurrency(allTimeEarnings, currency)}
             </p>
           </div>
-          <TrendingUp className="h-10 w-10 text-purple-600" />
+          <TrendingUp className="h-4 w-4 text-gray-400" />
         </div>
       </div>
     </div>

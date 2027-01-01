@@ -268,7 +268,7 @@ export default function StaffPage() {
                 </div>
                 {staff.assignedBranches.length > 0 && (
                   <div className="flex items-start gap-2 text-sm">
-                    <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
+                    <Building2 className="h-5 w-4 shrink-0 text-gray-400" />
                     <span className="line-clamp-2 text-gray-600">
                       {getBranchNames(staff.assignedBranches) || "No outlets assigned"}
                     </span>

@@ -29,6 +29,13 @@ service cloud.firestore {
       return isMember(orgId) && memberRole(orgId) in roles;
     }
 
+    function hasActivePlan(orgId) {
+      let path = /databases/$(database)/documents/organizations/$(orgId)/subscription/$(orgId);
+      return exists(path)
+        && get(path).data.status == 'active'
+        && get(path).data.endDate > request.time;
+    }
+
     function orgData(orgId) {
       return get(/databases/$(database)/documents/organizations/$(orgId)).data;
     }
@@ -113,7 +120,10 @@ service cloud.firestore {
       // Sales — append-only ledger
       match /sales/{saleId} {
         allow read: if isMember(orgId);
-        allow create: if hasRole(orgId, ['owner', 'manager', 'pharmacist', 'cashier']);
+        // Sales need an active plan. The POS checks this too, but the rule is
+        // what enforces it.
+        allow create: if hasRole(orgId, ['owner', 'manager', 'pharmacist', 'cashier'])
+          && hasActivePlan(orgId);
         allow update, delete: if false;
       }
 

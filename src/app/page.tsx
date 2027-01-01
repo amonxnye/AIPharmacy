@@ -61,56 +61,24 @@ const FEATURES = [
   },
 ];
 
+// One plan, matching what the app bills (see src/app/subscription/page.tsx).
 const PRICING_PLANS = [
   {
-    name: "Starter",
-    price: "Free",
-    period: "forever",
-    description: "For single-outlet pharmacies getting started",
-    features: [
-      "1 outlet",
-      "3 staff accounts",
-      "Up to 500 products",
-      "Basic POS & inventory",
-      "Email support",
-    ],
-    cta: "Start Free",
-    highlighted: false,
-  },
-  {
-    name: "Professional",
-    price: "$29",
+    name: "Pharmacy",
+    price: "UGX 100,000",
     period: "/month",
-    description: "For growing pharmacies with multiple locations",
+    description: "Everything you need to run one pharmacy or many outlets",
     features: [
-      "Up to 10 outlets",
-      "25 staff accounts",
-      "Unlimited products",
-      "Advanced reports & analytics",
-      "Receipt customization",
-      "Procurement module",
-      "Priority support",
+      "Unlimited outlets and staff",
+      "Point of sale with receipts",
+      "Stock by batch and expiry date",
+      "Low-stock and expiry alerts",
+      "Purchase orders and goods receipts",
+      "Roles for owners, managers, pharmacists and cashiers",
+      "Pay monthly by mobile money",
     ],
-    cta: "Start 14-Day Free Trial",
+    cta: "Create your account",
     highlighted: true,
-  },
-  {
-    name: "Enterprise",
-    price: "Custom",
-    period: "",
-    description: "For pharmacy chains and hospital networks",
-    features: [
-      "Unlimited outlets & staff",
-      "AI demand forecasting",
-      "Drug interaction alerts",
-      "Fraud detection",
-      "API access & integrations",
-      "Dedicated account manager",
-      "SLA & uptime guarantee",
-      "Custom data residency",
-    ],
-    cta: "Contact Sales",
-    highlighted: false,
   },
 ];
 
@@ -184,7 +152,7 @@ export default function LandingPage() {
               href="/auth/register"
               className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700"
             >
-              Get Started Free
+              Get started
             </Link>
           </div>
 
@@ -204,7 +172,7 @@ export default function LandingPage() {
               <a href="#testimonials" className="text-sm text-gray-600" onClick={() => setMobileMenuOpen(false)}>Testimonials</a>
               <Link href="/auth/login" className="text-sm font-medium text-gray-900">Sign In</Link>
               <Link href="/auth/register" className="rounded-lg bg-teal-600 px-4 py-2 text-center text-sm font-medium text-white">
-                Get Started Free
+                Get started
               </Link>
             </div>
           </div>
@@ -231,7 +199,7 @@ export default function LandingPage() {
                 href="/auth/register"
                 className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-600 px-6 py-3 text-sm font-medium text-white hover:bg-teal-700"
               >
-                Start Free — No Credit Card
+                Create your account
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <a
@@ -337,11 +305,11 @@ export default function LandingPage() {
               Simple, transparent pricing
             </h2>
             <p className="mt-4 text-base text-gray-600">
-              Start free. Upgrade when you need more outlets, more staff, or AI
-              features. No hidden fees, no long-term contracts.
+              One plan. Create your account and set up your stock for free, then
+              activate the plan when you are ready to sell. No contracts.
             </p>
           </div>
-          <div className="mt-12 grid gap-6 lg:grid-cols-3">
+          <div className="mt-12 max-w-md">
             {PRICING_PLANS.map((plan) => (
               <div
                 key={plan.name}
@@ -351,9 +319,6 @@ export default function LandingPage() {
               >
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-semibold text-gray-900">{plan.name}</h3>
-                  {plan.highlighted && (
-                    <span className="text-xs font-medium text-teal-700">Most Popular</span>
-                  )}
                 </div>
                 <div className="mt-4 flex items-baseline gap-1">
                   <span className="text-4xl font-semibold text-gray-900 tabular-nums">
@@ -370,7 +335,7 @@ export default function LandingPage() {
                       key={feature}
                       className="flex items-start gap-3 text-sm text-gray-700"
                     >
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
+                      <Check className="h-5 w-4 shrink-0 text-teal-700" />
                       <span>{feature}</span>
                     </li>
                   ))}
@@ -422,15 +387,15 @@ export default function LandingPage() {
             Ready to modernize your pharmacy?
           </h2>
           <p className="mt-4 max-w-2xl text-base text-gray-300">
-            Join thousands of pharmacies using AIPharmacy to reduce waste, speed
-            up sales, and grow with confidence. Set up in under 5 minutes.
+            Reduce waste, speed up sales, and see every outlet in one place.
+            Set up in under 5 minutes.
           </p>
           <div className="mt-8 flex flex-col gap-4 sm:flex-row">
             <Link
               href="/auth/register"
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-600 px-6 py-3 text-sm font-medium text-white hover:bg-teal-700"
             >
-              Create Free Account
+              Create your account
               <ChevronRight className="h-4 w-4" />
             </Link>
             <a

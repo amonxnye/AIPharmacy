@@ -1,16 +1,23 @@
 "use client";
 
-import { Bell, Search, MapPin, X } from "lucide-react";
-import { useState } from "react";
+import { Bell, Search, MapPin, Menu } from "lucide-react";
 import OrganizationSelector from "@/components/OrganizationSelector";
 import { useOrganization } from "@/contexts/OrganizationContext";
 
-export default function Header() {
+export default function Header({ onMenu }: { onMenu?: () => void } = {}) {
   const { branches, selectedBranch, setSelectedBranch } = useOrganization();
-  const [searchFocus, setSearchFocus] = useState(false);
 
   return (
-    <header className="flex h-16 items-center justify-between border-b bg-white px-4 sm:px-6 shadow-sm">
+    <header className="flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4 sm:px-6">
+      {/* Menu button — phones and tablets only */}
+      <button
+        type="button"
+        onClick={onMenu}
+        className="mr-2 rounded-lg p-2 text-gray-600 hover:bg-gray-100 md:hidden"
+        aria-label="Open menu"
+      >
+        <Menu className="h-5 w-5" />
+      </button>
       {/* Search — responsive */}
       <div className="flex flex-1 items-center gap-2 sm:gap-4">
         <div className="relative w-full sm:w-96">
@@ -19,8 +26,6 @@ export default function Header() {
             type="text"
             placeholder="Search products..."
             aria-label="Search products, sales, or outlets"
-            onFocus={() => setSearchFocus(true)}
-            onBlur={() => setSearchFocus(false)}
             className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-4 text-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition-all duration-200"
           />
         </div>
@@ -34,10 +39,9 @@ export default function Header() {
         <button
           className="relative rounded-lg p-2 hover:bg-gray-100 transition-colors duration-150"
           aria-label="Notifications"
-          title="You have new notifications"
+          title="Notifications"
         >
           <Bell className="h-5 w-5 text-gray-600" />
-          <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500 animate-pulse"></span>
         </button>
 
         {/* Outlet Selector — wired to real branches */}

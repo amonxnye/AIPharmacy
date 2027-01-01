@@ -147,7 +147,7 @@ export default function OutletsPage() {
               <div className="mt-4 space-y-2">
                 {branch.address && (
                   <div className="flex items-start gap-2 text-sm">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
+                    <MapPin className="h-5 w-4 shrink-0 text-gray-400" />
 
                     <span className="text-gray-600">{branch.address}</span>
                   </div>
