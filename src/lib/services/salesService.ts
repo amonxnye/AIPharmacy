@@ -47,30 +47,38 @@ export const salesService = {
     }
 
     await runTransaction(db, async (tx) => {
+      // Firestore transactions need every read before any write, so first
+      // read all batches, then plan the decrements, then write.
+      const available = new Map<string, number>();
+      for (const item of data.items) {
+        for (const batchId of perProductBatchIds[item.productId] || []) {
+          if (available.has(batchId)) continue;
+          const batchSnap = await tx.get(
+            doc(db, "organizations", organizationId, "stock", batchId)
+          );
+          available.set(batchId, batchSnap.exists() ? (batchSnap.data().quantity as number) : 0);
+        }
+      }
+
       // For each line item, walk its batches in expiry order and decrement.
+      const updates = new Map<string, number>();
       for (const item of data.items) {
         let remaining = item.quantity;
-        const batchIds = perProductBatchIds[item.productId] || [];
-        const updates: { ref: ReturnType<typeof doc>; qty: number }[] = [];
-
-        for (const batchId of batchIds) {
+        for (const batchId of perProductBatchIds[item.productId] || []) {
           if (remaining <= 0) break;
-          const ref = doc(db, "organizations", organizationId, "stock", batchId);
-          const batchSnap = await tx.get(ref);
-          if (!batchSnap.exists()) continue;
-          const available = batchSnap.data().quantity as number;
-          if (available <= 0) continue;
-          const take = Math.min(available, remaining);
-          updates.push({ ref, qty: available - take });
+          const qty = updates.get(batchId) ?? available.get(batchId) ?? 0;
+          if (qty <= 0) continue;
+          const take = Math.min(qty, remaining);
+          updates.set(batchId, qty - take);
           remaining -= take;
         }
 
         if (remaining > 0) {
           throw new Error(`Insufficient stock for ${item.productName}.`);
         }
-        for (const u of updates) {
-          tx.update(u.ref, { quantity: u.qty });
-        }
+      }
+      for (const [batchId, qty] of updates) {
+        tx.update(doc(db, "organizations", organizationId, "stock", batchId), { quantity: qty });
       }
 
       tx.set(saleRef, {
